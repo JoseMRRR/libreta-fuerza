@@ -163,6 +163,18 @@ section{padding-top:16px}
 .del.confirm{border-color:var(--accent);color:var(--accent)}
 .empty{color:var(--muted);padding:20px 0}
 
+/* Preguntar a Claude */
+.ask{margin-bottom:16px}
+.ask p{color:var(--muted);font-size:.88rem;margin:4px 0 10px}
+.ask .alts{margin:0 0 10px}
+.ask .alt{min-height:40px;border-radius:12px;text-align:left}
+.ask textarea{display:block;width:100%;min-height:100px;resize:vertical;font:inherit;font-size:1rem;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px}
+.ask .go{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ask .go>*{min-height:44px;display:inline-flex;align-items:center;padding:8px 16px;border-radius:10px;border:1px solid var(--ink);font-weight:700;text-decoration:none;cursor:pointer;background:var(--ink);color:var(--bg)}
+.ask .go>[hidden],.ask textarea[hidden]{display:none}
+.ask #ask-msg{margin:10px 0 0}
+.ask #ask-out{margin-top:10px;min-height:160px;font-size:16px}
+
 /* Respaldo */
 .backup{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
 .backup h3{font-size:1.25rem}
@@ -238,6 +250,15 @@ section{padding-top:16px}
     </section>
 
     <section id="v-progreso" hidden>
+      <article class="lift ask">
+        <h3>Preguntar a Claude</h3>
+        <p>Elige una pregunta o escribe la tuya. Se copia junto con tu rutina y tus últimas 8 semanas para pegarla en Claude.</p>
+        <div class="alts" id="ask-ideas"></div>
+        <textarea id="ask-q" aria-label="Tu pregunta" placeholder="Ej.: hoy me molesta el hombro, ¿qué cambio?"></textarea>
+        <div class="go"><button type="button" id="ask-copy">Copiar pregunta y datos</button><a id="ask-open" href="https://claude.ai/new" target="_blank" rel="noopener" hidden>Abrir Claude</a></div>
+        <p id="ask-msg" role="status"></p>
+        <textarea id="ask-out" aria-label="Texto para copiar" readonly hidden></textarea>
+      </article>
       <p class="lede">1RM estimado a partir de tus series y el RIR que anotas (fórmula de Epley). Así ves tu fuerza subir sin tener que probar máximos.</p>
       <div class="lifts" id="big3"></div>
       <div class="other lift">
@@ -1016,6 +1037,50 @@ function route(){
   if(v==="musculos"){renderMuscles();ensure3D()}
 }
 window.addEventListener("hashchange",route);
+
+/* ---------- preguntar a Claude ---------- */
+const IDEAS=[
+  ["¿Cómo voy?","¿Cómo voy en general? Dime qué está mejorando, qué está estancado y qué harías distinto las próximas dos semanas."],
+  ["Hoy tengo poco tiempo","Hoy tengo solo 40 minutos. ¿Qué ejercicios de la sesión que toca dejo, cuáles recorto y en qué orden los hago?"],
+  ["Músculos atrasados","¿Qué músculos tengo con poco volumen y cómo ajusto la semana sin alargar mucho las sesiones?"],
+  ["¿Por qué me estanqué?","¿En qué ejercicios me estanqué o bajé, cuál es la causa más probable según mis datos y qué cambio?"]
+];
+function askText(q){
+  const from=new Date();from.setDate(from.getDate()-56);const a=isoOf(from),t=todayISO();
+  const done=logs.filter(l=>hasDone(l)&&l.date>=a&&l.date<=t);
+  const out=["Eres mi entrenador de fuerza. Responde en español, concreto y basándote en mis datos. Si falta información importante, pregúntamela antes de asumir.","","MI PREGUNTA",q,"",
+    `Hoy es ${t}. Rutina torso/pierna de 4 días, más un día extra opcional. Según el orden, la sesión que toca es ${ROUTINE[suggestDay(false)].name}.`,"","MI RUTINA (series × reps)"];
+  DAYS.forEach(d=>{
+    out.push(`${ROUTINE[d].name} (${ROUTINE[d].tag})`);
+    ROUTINE[d].ex.forEach(e=>out.push(`- ${e.n}: ${e.s}×${e.lo===e.hi?e.lo:e.lo+"–"+e.hi}`));
+  });
+  out.push("","1RM ESTIMADO (Epley con RIR; si no anoté RIR se cuenta como 0)");
+  BIG.forEach(([k,n,ref])=>{const p=series(k,"e1rm").filter(x=>x.d>=a&&x.d<=t);out.push(`- ${n} (referencia ${ref} kg): ${p.length?p.map(x=>`${x.d}: ${fmtKg(x.v)}`).join("; "):"sin registros"}`)});
+  out.push("","SERIES POR MÚSCULO Y SEMANA (domingo a sábado; secundarios cuentan ½ y estabilizadores ¼)");
+  [0,-1,-2,-3].forEach(o=>{
+    const m=muscleLoad(o);
+    out.push(`- ${m.a} a ${m.b}${o?"":" (en curso)"}: ${m.sessions?MUSC.map(x=>`${x[1]} ${fmtSets(m.tot[x[0]])}`).join(", "):"sin sesiones"}`);
+  });
+  out.push("","SESIONES DE LAS ÚLTIMAS 8 SEMANAS (kg×reps, @RIR si lo anoté; en mancuernas suele ser peso por mancuerna)");
+  const g={};done.forEach(l=>(g[l.date+"|"+l.day]=g[l.date+"|"+l.day]||[]).push(l));
+  const keys=Object.keys(g).sort();
+  if(!keys.length)out.push("Sin sesiones registradas.");
+  keys.forEach(k=>{
+    const[d,day]=k.split("|");out.push(`${d} ${(ROUTINE[day]||{name:day}).name}`);
+    g[k].forEach(l=>out.push(`- ${l.name||l.ex}: ${l.sets.filter(s=>s.done).map(s=>`${fmtKg(s.kg||0)}×${s.reps}${s.rir!=null?` @${s.rir}`:""}`).join(", ")}`));
+  });
+  return out.join("\n");
+}
+$("#ask-ideas").innerHTML=IDEAS.map(([t],i)=>`<button type="button" class="alt" data-i="${i}">${esc(t)}</button>`).join("");
+$("#ask-ideas").addEventListener("click",e=>{const b=e.target.closest("button");if(b)$("#ask-q").value=IDEAS[+b.dataset.i][1]});
+$("#ask-copy").onclick=async()=>{
+  const q=$("#ask-q").value.trim(),msg=$("#ask-msg"),box=$("#ask-out");
+  if(!q){msg.textContent="Primero elige o escribe una pregunta.";$("#ask-q").focus();return}
+  const text=askText(q);
+  try{await navigator.clipboard.writeText(text);box.hidden=true;msg.textContent="Copiado. Abre Claude y pégalo en un chat nuevo."}
+  catch(e){box.hidden=false;box.value=text;box.focus();box.select();msg.textContent="No se pudo copiar solo: copia el texto seleccionado y pégalo en Claude."}
+  $("#ask-open").hidden=false;
+};
 
 /* ---------- respaldo ---------- */
 /* Devuelve el registro limpio, o null si no tiene la forma esperada */

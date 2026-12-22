@@ -1,6 +1,6 @@
 // Al publicar cambios, sube el número de CACHE para que los teléfonos reciban la versión nueva.
 const PREFIX = "libreta-fuerza-";
-const CACHE = PREFIX + "1";
+const CACHE = PREFIX + "2";
 const FILES = [
   "./", "index.html", "manifest.webmanifest", "vendor/three.min.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
