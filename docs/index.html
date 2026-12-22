@@ -34,6 +34,9 @@
   --d-UB:#d9a91f;
   --d-IB:#3c9550;
   --d-EX:#7a4fb0;
+  --d-HA:#d23a2f;
+  --d-HB:#2f5fb3;
+  --d-HC:#3c9550;
   --f-display:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;
   --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
   color-scheme:light;
@@ -163,6 +166,21 @@ section{padding-top:16px}
 .del.confirm{border-color:var(--accent);color:var(--accent)}
 .empty{color:var(--muted);padding:20px 0}
 
+/* Plan */
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.plans button{min-height:40px;border:0;border-radius:9px;background:none;color:var(--muted);font-weight:700;font-size:.9rem;cursor:pointer}
+.plans button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.phase{margin:14px 0 6px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.phase h3{font-size:1.4rem}
+.phase p{margin:4px 0 0;font-size:.9rem;color:var(--muted)}
+.weeks{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin:10px 0}
+.weeks i{height:8px;border-radius:2px;background:var(--line)}
+.weeks i.on{background:var(--ink)}
+.weeks i.now{background:var(--accent)}
+.marks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.marks label{font-size:.85rem;font-weight:600}
+.marks .f{margin-top:4px}
+
 /* Preguntar a Claude */
 .ask{margin-bottom:16px}
 .ask p{color:var(--muted);font-size:.88rem;margin:4px 0 10px}
@@ -228,7 +246,7 @@ section{padding-top:16px}
 <body>
 <div class="wrap">
   <header class="top">
-    <h1 class="brand">Libreta<br>de Fuerza<small>Torso / pierna · 4 días</small></h1>
+    <h1 class="brand">Libreta<br>de Fuerza<small id="tagline"></small></h1>
     <span id="sync" class="sync">Conectando…</span>
   </header>
 
@@ -241,10 +259,12 @@ section{padding-top:16px}
 
   <main>
     <section id="v-hoy">
+      <div class="plans" id="plans" role="group" aria-label="Rutina"></div>
       <div class="row">
         <input type="date" id="date" class="date-in" aria-label="Fecha de la sesión">
         <div class="week" id="week"></div>
       </div>
+      <div class="phase" id="phase" hidden></div>
       <div class="days" id="days" role="group" aria-label="Día de rutina"></div>
       <div id="hoy-body"><p class="loading">Cargando tus registros…</p></div>
     </section>
@@ -347,13 +367,74 @@ const ROUTINE={
     {k:"aductores-maquina",n:"Aductores en máquina",s:3,lo:12,hi:15,inc:5,note:"Aductores: 4,3 series en la semana"},
     {k:"abs",n:"Abdominales",s:3,lo:12,hi:15,inc:0,note:"Abdomen: 2 series en la semana"},
     {k:"pallof",n:"Pallof press en polea",s:3,lo:10,hi:12,inc:1,note:"Oblicuos: 0 series en la semana. Por lado; polea a la altura del pecho"}
+  ]},
+  /* V2 halterofilia. of: marca de referencia; off: puntos que se suman al % de la semana; p2/p3: cambios desde las semanas 5 y 9;
+     fresh: el primer peso sale de start y no del historial de la V1; up: RIR mínimo para subir */
+  HA:{name:"Día A",tag:"Arranque",ex:[
+    {k:"arranque-colgante",n:"Arranque colgante",s:5,lo:3,hi:3,inc:2.5,bar:true,comp:true,of:"snatch",off:0,plat:true,note:"Desde sobre la rodilla. Rápido y sin fallos",
+      p2:{k:"arranque",n:"Arranque",lo:2,hi:2,note:"Desde el suelo. Cada repetición por separado"},p3:{k:"arranque",n:"Arranque",lo:1,hi:2,note:"Dobles o singles limpios"}},
+    {k:"halon-arranque",n:"Halón de arranque",s:3,lo:4,hi:4,inc:2.5,bar:true,comp:true,of:"snatch",off:25,cap:105,plat:true,note:"Agarre ancho, espalda firme y extensión completa",p2:{lo:3,hi:3},p3:{lo:3,hi:3}},
+    {k:"front-squat",n:"Front squat",s:4,lo:5,hi:5,inc:2.5,bar:true,comp:true,start:85,fresh:true,up:2,note:"Codos altos, torso vertical y seguros puestos",p3:{lo:3,hi:3}},
+    {k:"banca",n:"Press banca",s:3,lo:5,hi:6,inc:2.5,bar:true,comp:true,start:90,fresh:true,up:2,note:"Seguros del rack puestos"},
+    {k:"remo-t",n:"Remo T con apoyo de pecho",s:3,lo:8,hi:10,inc:2.5},
+    {k:"rueda-abdominal",n:"Rueda abdominal",s:3,lo:8,hi:12,inc:0,core:true,note:"Core: costillas abajo, sin hundir la zona lumbar"}
+  ]},
+  HB:{name:"Día B",tag:"Clin y envión",ex:[
+    {k:"clin-colgante",n:"Clin colgante",s:5,lo:3,hi:3,inc:2.5,bar:true,comp:true,of:"clean",off:0,plat:true,note:"Desde sobre la rodilla. Codos rápidos al recibir",
+      p2:{k:"clin",n:"Clin",lo:2,hi:2,note:"Desde el suelo. Cada repetición por separado"},p3:{k:"clin",n:"Clin",lo:1,hi:2,note:"Dobles o singles limpios"}},
+    {k:"envion-soporte",n:"Envión desde soporte",s:5,lo:2,hi:2,inc:2.5,bar:true,comp:true,of:"clean",off:0,plat:true,note:"Barra desde el rack. Baja vertical y saca con las piernas",p2:{s:4},p3:{s:4,lo:1,hi:2}},
+    {k:"sentadilla",n:"Sentadilla trasera",s:4,lo:5,hi:5,inc:5,bar:true,comp:true,start:110,fresh:true,up:2,note:"Seguros justo bajo tu punto más bajo",p3:{lo:3,hi:3}},
+    {k:"dominadas",n:"Dominadas o jalón",s:3,lo:8,hi:10,inc:2.5,note:"En dominadas anota el lastre (0 si es solo tu peso)"},
+    {k:"abs",n:"Abdominales",s:3,lo:12,hi:15,inc:0,core:true,note:"Core: elevaciones de piernas o crunch en polea"}
+  ]},
+  HC:{name:"Día C",tag:"Técnica y fuerza",ex:[
+    {k:"arranque-colgante",n:"Arranque colgante ligero",s:4,lo:2,hi:2,inc:2.5,bar:true,comp:true,of:"snatch",off:-10,plat:true,note:"Liviano: busca velocidad y recepción estable",p2:{k:"arranque",n:"Arranque ligero"},p3:{k:"arranque",n:"Arranque ligero"}},
+    {k:"clin-envion",n:"Clin y envión ligero",s:4,lo:1,hi:1,inc:2.5,bar:true,comp:true,of:"clean",off:-10,plat:true,note:"1 clin + 1 envión cuenta como 1 rep"},
+    {k:"rumano",n:"Peso muerto rumano",s:3,lo:6,hi:8,inc:5,bar:true,comp:true,start:80,fresh:true,up:2,note:"Bajada de 2 segundos"},
+    {k:"press-hombro",n:"Press de hombro",s:3,lo:8,hi:10,inc:2.5},
+    {k:"pallof",n:"Pallof press en polea",s:3,lo:10,hi:12,inc:1,core:true,note:"Core: resiste el giro. Reps por lado, polea a la altura del pecho"},
+    {k:"laterales",n:"Elevaciones laterales",s:2,lo:12,hi:15,inc:1,note:"Opcional si falta tiempo. Peso por mancuerna"},
+    {k:"pantorrillas",n:"Pantorrillas",s:2,lo:12,hi:15,inc:5,note:"Opcional si falta tiempo"}
   ]}
 };
-const ORDER=["UA","IA","UB","IB"];
-const DAYS=[...ORDER,"EX"];
+const PLANS={
+  v1:{name:"V1 Torso/pierna",line:"Torso / pierna · 4 días",order:["UA","IA","UB","IB"],extra:["EX"]},
+  v2:{name:"V2 Halterofilia",line:"Halterofilia · 3 días",order:["HA","HB","HC"],extra:[]}
+};
+/* Semanas de la V2: % de la marca actual. La semana avanza cada 3 sesiones hechas, no por calendario */
+const PCT=[55,60,65,50,70,75,80,60,80,85,90,80];
+const PHASES=[
+  {n:"Base técnica",p:1,rir:"3–4",d:"Livianos desde colgado y sin fallos. Si fallas dos veces, baja 5 kg."},
+  {n:"Descarga",p:1,rir:"4",dl:true,d:"La mitad de las series y menos peso, para recuperar."},
+  {n:"Desde el suelo",p:2,rir:"2–3",d:"Levantamientos completos al 70–80%. La técnica manda sobre el peso."},
+  {n:"Descarga",p:2,rir:"4",dl:true,d:"La mitad de las series y menos peso, para recuperar."},
+  {n:"Intensidad",p:3,rir:"2",d:"Dobles y singles al 80–90%, siempre limpios."},
+  {n:"Descarga y prueba",p:3,rir:"4",dl:true,test:true,d:"En los días A y B sube de a poco hasta tu mejor single limpio. Después actualiza tus marcas aquí abajo."}
+];
+const phaseOf=w=>PHASES[w<=3?0:w===4?1:w<=7?2:w===8?3:w<=11?4:5];
+const LSP="libreta-fuerza-plan";
+/* Marcas de partida provisionales: 75% de las marcas antiguas (80 y 100 kg) */
+const OLD={snatch:80,clean:100};
+const cleanCfg=c=>{const m=(v,d)=>{v=Number(v);return v>=20&&v<=300?v:d};c=c&&typeof c==="object"?c:{};return{plan:c.plan==="v1"?"v1":"v2",snatch:m(c.snatch,60),clean:m(c.clean,75)}};
+let cfg=(()=>{try{return cleanCfg(JSON.parse(localStorage.getItem(LSP)))}catch(e){return cleanCfg()}})();
+const ORDER=()=>PLANS[cfg.plan].order;
+const DAYS=()=>[...PLANS[cfg.plan].order,...PLANS[cfg.plan].extra];
+const isV2=d=>PLANS.v2.order.includes(d);
+/* Todas las formas que toma un ejercicio a lo largo del ciclo */
+const forms=e=>[e,...[e.p2,e.p3].filter(x=>x&&x.k).map(x=>({...e,...x}))];
+const BIG_V2=[[["arranque-colgante","arranque"],"Arranque",OLD.snatch],[["clin-colgante","clin","clin-envion"],"Clin",OLD.clean]];
 const BIG=[["banca","Press banca",120],["sentadilla","Sentadilla",170],["peso-muerto","Peso muerto",150]];
 /* Variantes por ejercicio (botones "Cambiar" de cada tarjeta). Heredan series, reps y RIR del ejercicio base salvo que se indique; cada variante guarda su propio historial. */
 const ALTS={
+  "arranque-colgante":[{k:"tiron-alto-arranque",n:"Tirón alto de arranque",short:"Tirón alto",bar:true,note:"Sin soltar la barra: sirve en un rack o espacio libre"},{k:"arranque-mancuerna",n:"Arranque con mancuerna",short:"Mancuerna",of:undefined,inc:2,note:"Reps por brazo"}],
+  "arranque":[{k:"tiron-alto-arranque",n:"Tirón alto de arranque",short:"Tirón alto",bar:true,note:"Sin soltar la barra: sirve en un rack o espacio libre"},{k:"arranque-mancuerna",n:"Arranque con mancuerna",short:"Mancuerna",of:undefined,lo:3,hi:3,inc:2,note:"Reps por brazo"}],
+  "halon-arranque":[{k:"rumano-arranque",n:"Rumano con agarre de arranque",short:"Rumano ancho",bar:true,of:undefined,start:50,lo:6,hi:8,note:"Desde el rack, bajada controlada"}],
+  "clin-colgante":[{k:"tiron-alto-clin",n:"Tirón alto de clin",short:"Tirón alto",bar:true,note:"Sin soltar la barra: sirve en un rack o espacio libre"},{k:"clin-mancuernas",n:"Clin con mancuernas",short:"Mancuernas",of:undefined,inc:2,note:"Peso por mancuerna"}],
+  "clin":[{k:"tiron-alto-clin",n:"Tirón alto de clin",short:"Tirón alto",bar:true,note:"Sin soltar la barra: sirve en un rack o espacio libre"},{k:"clin-mancuernas",n:"Clin con mancuernas",short:"Mancuernas",of:undefined,lo:3,hi:3,inc:2,note:"Peso por mancuerna"}],
+  "envion-soporte":[{k:"push-press",n:"Push press",short:"Push press",bar:true,off:-15,note:"En el rack. Baja la barra controlada a los hombros"}],
+  "clin-envion":[{k:"clin-envion-mancuernas",n:"Clin y envión con mancuernas",short:"Mancuernas",of:undefined,lo:3,hi:5,inc:2,note:"Peso por mancuerna; 1 clin + 1 envión cuenta como 1 rep"}],
+  "rueda-abdominal":[{k:"plancha",n:"Plancha",short:"Plancha",lo:30,hi:45,note:"Segundos en vez de reps"}],
+  "pallof":[{k:"plancha-lateral",n:"Plancha lateral",short:"Plancha lateral",inc:0,lo:20,hi:30,note:"Segundos por lado en vez de reps"}],
   "banca":[{k:"banca-mancuernas",n:"Press plano con mancuernas",short:"Mancuernas",inc:2,note:"Peso por mancuerna"},{k:"press-maquina",n:"Press de pecho en máquina",short:"Máquina naranja",inc:5}],
   "remo-t":[{k:"remo-polea",n:"Remo en polea sentado",short:"Polea sentado",comp:false},{k:"remo-mancuerna",n:"Remo con mancuerna a una mano",short:"Mancuerna",inc:2,comp:false,note:"Peso por mancuerna; reps por lado"}],
   "press-hombro":[{k:"press-hombro-mancuernas",n:"Press de hombro con mancuernas",short:"Mancuernas",inc:2,note:"Peso por mancuerna"}],
@@ -383,9 +464,9 @@ const ALTS={
   "aductores-maquina":[{k:"aductores-copenhague",n:"Plancha Copenhague",short:"Copenhague",inc:0,lo:20,hi:30,note:"Segundos por lado en vez de reps"}]
 };
 function variants(base){
-  return[{...base,slot:base.k},...(ALTS[base.k]||[]).map(a=>({...base,bar:false,note:undefined,start:undefined,fix:undefined,...a,slot:base.k}))];
+  return[{...base,slot:base.k},...(ALTS[base.k]||[]).map(a=>({...base,bar:false,note:undefined,start:undefined,fix:undefined,fresh:false,...a,slot:base.k}))];
 }
-const ALL_EX=(()=>{const m=new Map();DAYS.forEach(d=>ROUTINE[d].ex.forEach(b=>variants(b).forEach(e=>{if(!m.has(e.k))m.set(e.k,e)})));return m})();
+const ALL_EX=(()=>{const m=new Map();Object.keys(ROUTINE).forEach(d=>ROUTINE[d].ex.flatMap(forms).forEach(b=>variants(b).forEach(e=>{if(!m.has(e.k))m.set(e.k,e)})));return m})();
 const PLATES=[[25,"#d23a2f",46],[20,"#2f5fb3",46],[15,"#e1b62c",40],[10,"#3f9a52",34],[5,"#f4f3ee",26],[2.5,"#1c1c1e",20],[1.25,"#b9bcc2",16]];
 const LS="libreta-fuerza-logs";
 
@@ -407,19 +488,47 @@ const ui={date:todayISO(),day:null,firstLoad:true,other:"remo-t",swap:{}};
 const drafts={},chains={},debounce={};
 
 /* ---------- datos ---------- */
-function lastFor(k,before){
+/* Semana del ciclo en una fecha: cuenta las sesiones V2 anteriores a ese día */
+function v2Week(date){
+  const n=new Set(logs.filter(l=>isV2(l.day)&&l.date<date&&hasDone(l)).map(l=>l.date+l.day)).size;
+  return{w:Math.floor(n/3)%12+1,cycle:Math.floor(n/36)+1,inWeek:n%3};
+}
+/* Ejercicios del día, ajustados a la semana si es la V2 */
+function dayBase(day=ui.day,date=ui.date){
+  if(!isV2(day))return ROUTINE[day].ex;
+  const{w}=v2Week(date),ph=phaseOf(w);
+  return ROUTINE[day].ex.map(b=>{
+    const e={...b,...(ph.p>=2?b.p2:{}),...(ph.p===3?b.p3:{}),wk:w,rir:b.comp?ph.rir:undefined};
+    const test=ph.test&&day!=="HC"&&["arranque","clin","envion-soporte"].includes(e.k);
+    if(test)Object.assign(e,{s:5,lo:1,hi:1,test:true,note:"Singles, subiendo de a poco. Para cuando la técnica se rompa o al segundo fallo"});
+    else if(ph.dl)Object.assign(e,{s:Math.ceil(b.s/2),dl:true});
+    return e;
+  });
+}
+const pctOf=ex=>Math.min(ex.cap||100,PCT[ex.wk-1]+(ex.off||0));
+/* skip: para calcular el próximo peso no cuentan las descargas ni, en ejercicios fresh, la V1 */
+function lastFor(k,before,skip){
   let best=null;
   for(const l of logs){
+    if(skip&&(l.dl||(skip.fresh&&!isV2(l.day))))continue;
     if(l.ex!==k||l.date>=before||!hasDone(l))continue;
     if(!best||l.date>best.date||(l.date===best.date&&(l.ts||0)>(best.ts||0)))best=l;
   }
   return best;
 }
 function rec(ex,last){
+  if(ex.of){
+    const pct=pctOf(ex),kg=Math.max(20,Math.round(cfg[ex.of]*pct/100/2.5)*2.5);
+    return{t:ex.dl?"hold":"start",kg,txt:ex.test?`Prueba: parte en ${fmtKg(kg)} kg y sube`:`${pct}% de tu marca: ${fmtKg(kg)} kg`};
+  }
+  if(ex.dl&&last){
+    const top=Math.max(0,...last.sets.filter(s=>s.done).map(s=>+s.kg||0)),kg=ex.inc?Math.floor(top*.85/ex.inc)*ex.inc:top;
+    return{t:"hold",kg,txt:ex.inc?`Descarga: ${fmtKg(kg)} kg`:"Descarga: suave"};
+  }
   if(ex.fix!=null)return{t:"start",kg:ex.fix,txt:`Usa ${fmtKg(ex.fix)} kg`};
   if(!last){
     return ex.start?{t:"start",kg:ex.start,txt:`Parte con ${fmtKg(ex.start)} kg`}
-                   :{t:"start",kg:null,txt:ex.comp?"Primera vez: busca un peso con 2–3 en reserva":"Primera vez: busca un peso con 1–2 en reserva"};
+                   :{t:"start",kg:null,txt:ex.inc===0?"Primera vez: deja 1–2 en reserva":ex.comp?"Primera vez: busca un peso con 2–3 en reserva":"Primera vez: busca un peso con 1–2 en reserva"};
   }
   const done=last.sets.filter(s=>s.done&&s.reps>0);
   const kg=done.length?Math.max(...done.map(s=>+s.kg||0)):0;
@@ -431,8 +540,8 @@ function rec(ex,last){
   const allTop=done.every(s=>s.reps>=ex.hi);
   const minRir=Math.min(...done.map(s=>s.rir==null?2:+s.rir));
   const lows=done.filter(s=>s.reps<ex.lo).length;
-  if(allTop&&minRir>=1)return{t:"up",kg:kg+ex.inc,txt:`Sube a ${fmtKg(kg+ex.inc)} kg`};
-  if(allTop)return{t:"hold",kg,txt:`Repite ${fmtKg(kg)} kg y deja 1–2 en reserva`};
+  if(allTop&&minRir>=(ex.up||1))return{t:"up",kg:kg+ex.inc,txt:`Sube a ${fmtKg(kg+ex.inc)} kg`};
+  if(allTop)return{t:"hold",kg,txt:`Repite ${fmtKg(kg)} kg y deja ${ex.up?"2 o más":"1–2"} en reserva`};
   if(lows>=2){const k2=Math.max(0,kg-ex.inc);return{t:"down",kg:k2,txt:`Baja a ${fmtKg(k2)} kg y consolida`}}
   return{t:"hold",kg,txt:`Mantén ${fmtKg(kg)} kg y suma reps`};
 }
@@ -446,12 +555,12 @@ function effEx(base){
   }
   return vs.find(v=>v.k===k)||vs[0];
 }
-function dayEx(){return ROUTINE[ui.day].ex.map(effEx)}
+function dayEx(){return dayBase().map(effEx)}
 function exOfDay(k){return dayEx().find(e=>e.k===k)}
 function altsHTML(ex){
-  const base=ROUTINE[ui.day].ex.find(e=>e.k===ex.slot);
+  const base=dayBase().find(e=>e.k===ex.slot);
   if(!base||!ALTS[base.k])return"";
-  return`<div class="alts"><span>Cambiar</span>${variants(base).map((v,i)=>`<button type="button" class="alt" data-v="${v.k}" aria-pressed="${v.k===ex.k}">${esc(i?v.short||v.n:"Original")}</button>`).join("")}</div>`;
+  return`<div class="alts"><span>${base.plat?"¿Plataforma ocupada?":"Cambiar"}</span>${variants(base).map((v,i)=>`<button type="button" class="alt" data-v="${v.k}" aria-pressed="${v.k===ex.k}">${esc(i?v.short||v.n:"Original")}</button>`).join("")}</div>`;
 }
 function getDraft(ex){
   const id=docId(ui.date,ui.day,ex.k);
@@ -459,17 +568,17 @@ function getDraft(ex){
   const existing=logs.find(l=>l.id===id);
   let sets;
   if(existing)sets=existing.sets.map(s=>({kg:s.kg,reps:s.reps,rir:s.rir,done:!!s.done}));
-  else{const r=rec(ex,lastFor(ex.k,ui.date));sets=Array.from({length:ex.s},()=>({kg:r.kg,reps:null,rir:null,done:false}))}
+  else{const r=rec(ex,lastFor(ex.k,ui.date,ex));sets=Array.from({length:ex.s},()=>({kg:r.kg,reps:null,rir:null,done:false}))}
   return drafts[id]={sets};
 }
 function suggestDay(includeToday=true){
   if(includeToday){
-    const onDate=logs.filter(l=>l.date===ui.date&&hasDone(l)).sort((a,b)=>(b.ts||0)-(a.ts||0));
+    const onDate=logs.filter(l=>l.date===ui.date&&hasDone(l)&&DAYS().includes(l.day)).sort((a,b)=>(b.ts||0)-(a.ts||0));
     if(onDate.length)return onDate[0].day;
   }
-  const prev=logs.filter(l=>l.date<ui.date&&hasDone(l)&&ORDER.includes(l.day)).sort((a,b)=>a.date===b.date?(b.ts||0)-(a.ts||0):(a.date<b.date?1:-1))[0];
-  if(!prev)return"UA";
-  return ORDER[(ORDER.indexOf(prev.day)+1)%4];
+  const prev=logs.filter(l=>l.date<ui.date&&hasDone(l)&&ORDER().includes(l.day)).sort((a,b)=>a.date===b.date?(b.ts||0)-(a.ts||0):(a.date<b.date?1:-1))[0];
+  const O=ORDER();
+  return prev?O[(O.indexOf(prev.day)+1)%O.length]:O[0];
 }
 
 /* ---------- guardado ---------- */
@@ -497,7 +606,7 @@ function writeDoc(id,body){
 function save(ex){
   const id=docId(ui.date,ui.day,ex.k),d=drafts[id];if(!d)return;
   const sets=d.sets.map(s=>({kg:num(s.kg),reps:num(s.reps),rir:num(s.rir),done:!!s.done}));
-  const body=sets.some(s=>s.done)?{date:ui.date,day:ui.day,ex:ex.k,name:ex.n,sets,ts:Date.now()}:null;
+  const body=sets.some(s=>s.done)?{date:ui.date,day:ui.day,ex:ex.k,name:ex.n,sets,ts:Date.now(),...(ex.dl?{dl:true}:{})}:null;
   writeDoc(id,body);
 }
 function scheduleSave(ex){
@@ -527,17 +636,17 @@ function setHTML(ex,s,i){
     <span class="sn">${i+1}</span>
     <label class="f"><input id="${ex.k}-${i}-kg" data-f="kg" inputmode="decimal" autocomplete="off" value="${v(s.kg)}" placeholder="—" aria-label="Kilos, serie ${i+1}"><span>kg</span></label>
     <label class="f"><input id="${ex.k}-${i}-reps" data-f="reps" inputmode="numeric" autocomplete="off" value="${v(s.reps)}" placeholder="${ex.hi}" aria-label="Repeticiones, serie ${i+1}"><span>reps</span></label>
-    <label class="f"><input id="${ex.k}-${i}-rir" data-f="rir" inputmode="numeric" autocomplete="off" value="${v(s.rir)}" placeholder="${ex.comp?2:1}" aria-label="Repeticiones en reserva, serie ${i+1}"><span>RIR</span></label>
+    <label class="f"><input id="${ex.k}-${i}-rir" data-f="rir" inputmode="numeric" autocomplete="off" value="${v(s.rir)}" placeholder="${ex.of?"—":ex.rir?ex.rir[0]:ex.comp?2:1}" aria-label="Repeticiones en reserva, serie ${i+1}"><span>RIR</span></label>
     <button type="button" class="chk" aria-pressed="${s.done}" aria-label="Marcar serie ${i+1} como hecha">✓</button>
   </div>`;
 }
 function cardHTML(ex){
-  const d=getDraft(ex),last=lastFor(ex.k,ui.date),r=rec(ex,last);
+  const d=getDraft(ex),last=lastFor(ex.k,ui.date),r=rec(ex,lastFor(ex.k,ui.date,ex));
   const done=d.sets.filter(s=>s.done).length;
   const range=ex.lo===ex.hi?ex.lo:`${ex.lo}–${ex.hi}`;
   const lastTxt=last?`Última (${fmtShort(last.date)}): ${last.sets.filter(s=>s.done).map(s=>`${fmtKg(s.kg||0)}×${s.reps}`).join(" · ")}`:"Sin registros previos";
   return`<article class="card${done>=ex.s?" complete":""}" id="card-${ex.k}" data-k="${ex.k}">
-    <header class="card-h"><div><h3>${esc(ex.n)}</h3><p class="target">${ex.s} × ${range} · RIR ${ex.comp?"2–3":"0–2"}</p></div><span class="count">${done}/${ex.s}</span></header>
+    <header class="card-h"><div><h3>${esc(ex.n)}</h3><p class="target">${ex.s} × ${range} ${ex.of?" · sin fallos":` · RIR ${ex.rir||(ex.comp?"2–3":ex.wk?"1–2":"0–2")}`}</p></div><span class="count">${done}/${ex.s}</span></header>
     ${altsHTML(ex)}
     <p class="pill ${r.t}">${r.txt}</p>
     <p class="last">${lastTxt}</p>
@@ -549,7 +658,7 @@ function cardHTML(ex){
 }
 function renderDays(){
   const due=suggestDay(false);
-  $("#days").innerHTML=DAYS.map(k=>`<button type="button" class="day" data-day="${k}" style="--dc:var(--d-${k})" aria-pressed="${k===ui.day}">
+  $("#days").innerHTML=DAYS().map(k=>`<button type="button" class="day" data-day="${k}" style="--dc:var(--d-${k})" aria-pressed="${k===ui.day}">
     ${k===due?`<span class="due">Toca</span>`:""}<b>${ROUTINE[k].name}</b><span>${ROUTINE[k].tag}</span></button>`).join("");
 }
 function renderWeek(){
@@ -557,10 +666,37 @@ function renderWeek(){
   const mon=new Date(now);mon.setDate(now.getDate()-dow);
   const sun=new Date(mon);sun.setDate(mon.getDate()+6);
   const a=isoOf(mon),b=isoOf(sun);
-  const n=new Set(logs.filter(l=>l.date>=a&&l.date<=b&&hasDone(l)&&ORDER.includes(l.day)).map(l=>l.date+l.day)).size;
-  $("#week").innerHTML=`<span>Semana: ${n} de 4</span><span class="pips">${[0,1,2,3].map(i=>`<span class="pip${i<n?" on":""}"></span>`).join("")}</span>`;
+  const n=new Set(logs.filter(l=>l.date>=a&&l.date<=b&&hasDone(l)&&ORDER().includes(l.day)).map(l=>l.date+l.day)).size,N=ORDER().length;
+  $("#week").innerHTML=`<span>Semana: ${n} de ${N}</span><span class="pips">${ORDER().map((_,i)=>`<span class="pip${i<n?" on":""}"></span>`).join("")}</span>`;
 }
+function renderPlan(){
+  $("#tagline").textContent=PLANS[cfg.plan].line;
+  $("#plans").innerHTML=Object.entries(PLANS).map(([k,p])=>`<button type="button" data-plan="${k}" aria-pressed="${k===cfg.plan}">${p.name}</button>`).join("");
+  const box=$("#phase");box.hidden=cfg.plan!=="v2"||ui.firstLoad;
+  if(box.hidden)return;
+  const{w,cycle,inWeek}=v2Week(ui.date),ph=phaseOf(w);
+  box.innerHTML=`<h3>Semana ${w} de 12 · ${ph.n}</h3>
+    <div class="weeks" aria-hidden="true">${PCT.map((_,i)=>`<i class="${i+1<w?"on":i+1===w?"now":""}"></i>`).join("")}</div>
+    <p>${ph.d}</p><p>${cycle>1?`Ciclo ${cycle}. `:""}Llevas ${inWeek} de 3 sesiones; la semana avanza al completarlas.</p>
+    <div class="marks">${[["snatch","Marca arranque"],["clean","Marca clin"]].map(([k,n])=>`<label for="mk-${k}">${n}<span class="f"><input id="mk-${k}" data-m="${k}" inputmode="decimal" autocomplete="off" value="${fmtKg(cfg[k])}"><span>kg</span></span></label>`).join("")}</div>
+    <p id="mk-msg" role="status">Lo que harías hoy con buena técnica, no tu récord antiguo. De aquí salen los porcentajes.</p>`;
+}
+function saveCfg(){try{localStorage.setItem(LSP,JSON.stringify(cfg));return true}catch(e){setSync("err","No se pudo guardar");return false}}
+$("#plans").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b||b.dataset.plan===cfg.plan)return;
+  cfg.plan=b.dataset.plan;saveCfg();ui.day=null;renderToday();renderProgress();
+});
+$("#phase").addEventListener("change",e=>{
+  const k=e.target.dataset.m;if(!k)return;
+  const v=num(e.target.value);
+  if(v==null||v<20||v>300){e.target.value=fmtKg(cfg[k]);$("#mk-msg").textContent="Escribe un peso entre 20 y 300 kg.";return}
+  cfg[k]=v;const ok=saveCfg();
+  /* Recalcula solo lo que aún no tiene series marcadas */
+  Object.keys(drafts).forEach(id=>{if(!drafts[id].sets.some(s=>s.done))delete drafts[id]});
+  renderToday();if(ok)$("#mk-msg").textContent="Marca guardada: pesos actualizados.";
+});
 function renderToday(){
+  renderPlan();
   $("#date").value=ui.date;
   if(ui.firstLoad){renderWeek();return}
   if(!ui.day)ui.day=suggestDay();
@@ -640,7 +776,7 @@ $("#hoy-body").addEventListener("click",e=>{
 function series(k,metric){
   const by={};
   for(const l of logs){
-    if(l.ex!==k)continue;
+    if(![].concat(k).includes(l.ex))continue;
     for(const s of l.sets||[]){
       if(!s.done||!s.reps)continue;
       const kg=+s.kg||0;
@@ -673,11 +809,11 @@ function chart(pts,ref){
   </svg>`;
 }
 function renderProgress(){
-  $("#big3").innerHTML=BIG.map(([k,n,ref])=>{
-    const pts=series(k,"e1rm"),last=pts[pts.length-1];
+  $("#big3").innerHTML=[...(cfg.plan==="v2"?BIG_V2:[]),...BIG].map(([k,n,ref])=>{
+    const oly=Array.isArray(k),pts=series(k,oly?"kg":"e1rm"),last=pts[pts.length-1];
     const delta=pts.length>1?last.v-pts[0].v:null;
-    return`<article class="lift"><header><h3>${n}</h3><span class="ref">Tu referencia: ${ref} kg</span></header>
-      <div class="big"><span class="num">${last?fmtKg(last.v):"—"}</span><span class="unit">kg · 1RM estimado</span>${delta!=null?`<span class="delta ${delta>=0?"up":"down"}">${delta>=0?"+":"−"}${fmtKg(Math.abs(delta))} kg desde el inicio</span>`:""}</div>
+    return`<article class="lift"><header><h3>${n}</h3><span class="ref">${oly?"Tu marca antigua":"Tu referencia"}: ${ref} kg</span></header>
+      <div class="big"><span class="num">${last?fmtKg(last.v):"—"}</span><span class="unit">kg · ${oly?"mejor peso de la sesión":"1RM estimado"}</span>${delta!=null?`<span class="delta ${delta>=0?"up":"down"}">${delta>=0?"+":"−"}${fmtKg(Math.abs(delta))} kg desde el inicio</span>`:""}</div>
       ${chart(pts,ref)}</article>`;
   }).join("");
   const sel=$("#other-ex");
@@ -699,7 +835,7 @@ function renderHistory(){
   const keys=Object.keys(groups).sort((a,b)=>a<b?1:-1);
   $("#hist").innerHTML=keys.map(key=>{
     const[date,day]=key.split("|"),R=ROUTINE[day]||{name:day,ex:[]};
-    const idx=k=>R.ex.findIndex(e=>e.k===k||(ALTS[e.k]||[]).some(a=>a.k===k));
+    const idx=k=>R.ex.findIndex(e=>forms(e).some(f=>f.k===k||(ALTS[f.k]||[]).some(a=>a.k===k)));
     const items=groups[key].sort((a,b)=>idx(a.ex)-idx(b.ex));
     return`<article class="hday" style="--dc:var(--d-${day})"><h3>${R.name}<span>${fmtDate(date)}</span></h3>
       ${items.map(l=>`<div class="hex"><b>${esc(l.name||l.ex)}</b><button type="button" class="del" data-id="${esc(l.id)}">Borrar</button>
@@ -771,6 +907,23 @@ const EXM={
   "peso-muerto-sumo":{gluteo:1,cuads:.75,aductores:.75,isquios:.75,lumbar:.75,trapecio:.5,antebrazo:.5},
   "zancadas":{cuads:1,gluteo:1,aductores:.5},
   "pallof":{abs:.75,oblicuos:1},
+  "arranque-colgante":{cuads:.5,gluteo:.5,isquios:.5,trapecio:.5,lumbar:.5,"delt-lat":.25,abs:.25},
+  "arranque":{cuads:.5,gluteo:.5,isquios:.5,trapecio:.5,lumbar:.5,"delt-lat":.25,abs:.25},
+  "tiron-alto-arranque":{gluteo:.5,isquios:.5,trapecio:1,"delt-lat":.5,lumbar:.5},
+  "arranque-mancuerna":{gluteo:.5,cuads:.5,trapecio:.5,"delt-front":.25,abs:.25,oblicuos:.25},
+  "halon-arranque":{gluteo:1,isquios:.5,cuads:.5,lumbar:.5,trapecio:1,antebrazo:.5},
+  "rumano-arranque":{isquios:1,gluteo:1,lumbar:.5,trapecio:.5,antebrazo:.5},
+  "clin-colgante":{cuads:.5,gluteo:.5,isquios:.5,trapecio:.5,lumbar:.5,abs:.25},
+  "clin":{cuads:.5,gluteo:.5,isquios:.5,trapecio:.5,lumbar:.5,abs:.25},
+  "tiron-alto-clin":{gluteo:.5,isquios:.5,trapecio:1,"delt-lat":.5,lumbar:.5},
+  "clin-mancuernas":{cuads:.5,gluteo:.5,isquios:.5,trapecio:.5,antebrazo:.25},
+  "envion-soporte":{"delt-front":.5,triceps:.5,cuads:.5,abs:.25},
+  "push-press":{"delt-front":1,triceps:.5,cuads:.25,abs:.25},
+  "clin-envion":{cuads:.5,gluteo:.5,isquios:.5,trapecio:.5,lumbar:.5,"delt-front":.5,triceps:.25,abs:.25},
+  "clin-envion-mancuernas":{cuads:.5,gluteo:.5,trapecio:.5,"delt-front":.5,triceps:.25,abs:.25},
+  "rueda-abdominal":{abs:1,oblicuos:.5},
+  "plancha":{abs:1,oblicuos:.5},
+  "plancha-lateral":{oblicuos:1,abs:.5},
   "aductores-maquina":{aductores:1},
   "aductores-copenhague":{aductores:1,oblicuos:.5,abs:.25}
 };
@@ -1049,10 +1202,11 @@ function askText(q){
   const from=new Date();from.setDate(from.getDate()-56);const a=isoOf(from),t=todayISO();
   const done=logs.filter(l=>hasDone(l)&&l.date>=a&&l.date<=t);
   const out=["Eres mi entrenador de fuerza. Responde en español, concreto y basándote en mis datos. Si falta información importante, pregúntamela antes de asumir.","","MI PREGUNTA",q,"",
-    `Hoy es ${t}. Rutina torso/pierna de 4 días, más un día extra opcional. Según el orden, la sesión que toca es ${ROUTINE[suggestDay(false)].name}.`,"","MI RUTINA (series × reps)"];
-  DAYS.forEach(d=>{
+    `Hoy es ${t}. Rutina: ${PLANS[cfg.plan].line}. Según el orden, la sesión que toca es ${ROUTINE[suggestDay(false)].name}.`,"","MI RUTINA (series × reps)"];
+  if(cfg.plan==="v2"){const{w}=v2Week(t);out.splice(-2,0,`Vuelvo a la halterofilia por gusto después de más de un año. Marcas antiguas: arranque ${OLD.snatch} kg, clin ${OLD.clean} kg. Marcas actuales estimadas: ${fmtKg(cfg.snatch)} y ${fmtKg(cfg.clean)} kg. Semana ${w} de 12 (${phaseOf(w).n}), ${PCT[w-1]}% en los levantamientos principales. La plataforma suele estar ocupada.`)}
+  DAYS().forEach(d=>{
     out.push(`${ROUTINE[d].name} (${ROUTINE[d].tag})`);
-    ROUTINE[d].ex.forEach(e=>out.push(`- ${e.n}: ${e.s}×${e.lo===e.hi?e.lo:e.lo+"–"+e.hi}`));
+    dayBase(d,t).forEach(e=>out.push(`- ${e.n}: ${e.s}×${e.lo===e.hi?e.lo:e.lo+"–"+e.hi}`));
   });
   out.push("","1RM ESTIMADO (Epley con RIR; si no anoté RIR se cuenta como 0)");
   BIG.forEach(([k,n,ref])=>{const p=series(k,"e1rm").filter(x=>x.d>=a&&x.d<=t);out.push(`- ${n} (referencia ${ref} kg): ${p.length?p.map(x=>`${x.d}: ${fmtKg(x.v)}`).join("; "):"sin registros"}`)});
@@ -1086,13 +1240,13 @@ $("#ask-copy").onclick=async()=>{
 /* Devuelve el registro limpio, o null si no tiene la forma esperada */
 function cleanLog(l){
   if(!l||typeof l!=="object"||!/^\d{4}-\d{2}-\d{2}$/.test(l.date)||!Object.hasOwn(ROUTINE,l.day)||!/^[a-z0-9-]+$/.test(l.ex)||!Array.isArray(l.sets))return null;
-  return{id:docId(l.date,l.day,l.ex),date:l.date,day:l.day,ex:l.ex,name:String(l.name||l.ex),ts:Number(l.ts)||0,
+  return{id:docId(l.date,l.day,l.ex),date:l.date,day:l.day,ex:l.ex,name:String(l.name||l.ex),ts:Number(l.ts)||0,...(l.dl===true?{dl:true}:{}),
     sets:l.sets.map(s=>({kg:num(s&&s.kg),reps:num(s&&s.reps),rir:num(s&&s.rir),done:!!(s&&s.done)}))};
 }
 const bkMsg=t=>{$("#bk-msg").textContent=t};
 $("#bk-export").onclick=async()=>{
   const name=`libreta-fuerza-${todayISO()}.json`;
-  const file=new File([JSON.stringify({app:"libreta-fuerza",version:1,logs:localLoad()},null,1)],name,{type:"application/json"});
+  const file=new File([JSON.stringify({app:"libreta-fuerza",version:1,plan:cfg,logs:localLoad()},null,1)],name,{type:"application/json"});
   if(matchMedia("(pointer: coarse)").matches&&navigator.canShare&&navigator.canShare({files:[file]})){
     try{await navigator.share({files:[file]});bkMsg("Respaldo exportado.");return}
     catch(e){if(e.name==="AbortError")return}
@@ -1103,8 +1257,8 @@ $("#bk-export").onclick=async()=>{
 $("#bk-import").onclick=()=>$("#bk-file").click();
 $("#bk-file").onchange=async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;
-  let list;
-  try{list=JSON.parse(await f.text()).logs;if(!Array.isArray(list))throw 0}
+  let list,data;
+  try{data=JSON.parse(await f.text());list=data.logs;if(!Array.isArray(list))throw 0}
   catch(err){bkMsg("Ese archivo no es un respaldo de la libreta.");return}
   /* Combina: ante el mismo ejercicio y día, gana el registro más reciente */
   const m=new Map(localLoad().map(l=>[l.id,l]));let n=0,bad=0;
@@ -1114,6 +1268,9 @@ $("#bk-file").onchange=async e=>{
   }
   const arr=[...m.values()];
   try{localStorage.setItem(LS,JSON.stringify(arr))}catch(err){bkMsg("No se pudo guardar: sin espacio en el dispositivo.");return}
+  /* El plan del respaldo solo se usa si este dispositivo aún no tiene uno */
+  let own=null;try{own=localStorage.getItem(LSP)}catch(err){}
+  if(data.plan&&!own){cfg=cleanCfg(data.plan);saveCfg()}
   Object.keys(drafts).forEach(k=>delete drafts[k]);
   onLogs(arr);ui.day=null;renderToday();setSync("local");
   bkMsg(`${n} registros importados.${bad?` ${bad} no se pudieron leer.`:""}`);
